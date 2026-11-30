@@ -164,12 +164,14 @@ function activityRow(entry, inspect) {
   const label = entry.source ? entry.source_name + ' → ' + entry.destination_name : 'Deposit to ' + entry.destination_name;
   const button = element('button', '', 'activity-button');
   button.type = 'button';
-  button.append(element('strong', label), element('small', date.format(new Date(entry.created_at))));
+  const description = element('span', '');
+  description.append(element('strong', label), element('small', date.format(new Date(entry.created_at))));
   button.addEventListener('click', inspect);
   const change = entry.change_paise ?? entry.amount_paise;
   const sign = change < 0 ? '−' : (!entry.source || entry.change_paise !== undefined ? '+' : '');
-  row.append(button, element('span', sign + money.format(Math.abs(change) / 100),
+  button.append(description, element('span', sign + money.format(Math.abs(change) / 100),
     sign === '+' ? 'amount deposit' : 'amount'));
+  row.append(button);
   return row;
 }
 

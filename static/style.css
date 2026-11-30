@@ -7,17 +7,20 @@
   --line: #32353a;
   --dim: #a9adb5;
   --accent: #a6d4bc;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --section-gap: clamp(1.5rem, 3vw, 2rem);
+  --row-inset: .75rem;
 }
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
-.shell { width: min(100% - 2rem, 61rem); margin-inline: auto; }
+.shell { width: min(calc(100% - 2 * var(--gutter)), 61rem); margin-inline: auto; }
 .top { border-bottom: 1px solid var(--line); }
 .bar, .heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .bar { min-height: 3.6rem; }
 .brand { color: inherit; text-decoration: none; font-weight: 700; }
 .brand span { color: var(--accent); margin-right: .25rem; }
 .local, .filter, .muted, small { color: var(--dim); font-size: .875rem; }
-main { padding-block: 2rem 3rem; }
+main { display: grid; gap: var(--section-gap); padding-block: var(--section-gap) 3rem; }
 h1 { font-size: 1.65rem; font-weight: 650; letter-spacing: -.035em; }
 h2 { font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
 button, input, select { font: inherit; }
@@ -26,43 +29,60 @@ button { min-height: 2.5rem; padding: .4rem .75rem; cursor: pointer; font-weight
 button:hover:enabled { background: #272b30; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.hero { margin-top: 1.15rem; padding: clamp(1rem, 4vw, 1.85rem); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.25rem; }
+.hero { padding: clamp(1rem, 4vw, 1.85rem); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
+.hero > div:first-child { min-width: 0; }
 .eyebrow { color: var(--dim); font-size: .75rem; letter-spacing: .08em; }
 .total, .balance, .amount { font-variant-numeric: tabular-nums; }
 .total { font-size: clamp(1.95rem, 6vw, 3.3rem); line-height: 1.2; letter-spacing: -.055em; font-weight: 620; margin-block: .25rem; overflow-wrap: anywhere; }
 .actions, .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .actions button:first-child, #submit { background: var(--accent); color: #12241a; border-color: var(--accent); }
 .actions button:first-child:hover:enabled, #submit:hover:enabled { background: #c1e6d1; }
-section + section { margin-top: 1.8rem; }
-.accounts, .activity { margin-top: .65rem; border-block: 1px solid var(--line); }
-.card { padding: .6rem .25rem; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .85rem; overflow-wrap: anywhere; }
+.accounts, .activity { margin: .75rem 0 0; border-block: 1px solid var(--line); }
+.card { padding: .65rem var(--row-inset); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .85rem; overflow-wrap: anywhere; }
 .card + .card, .row + .row { border-top: 1px solid var(--line); }
 .account-name { font-weight: 600; }
 .balance, .amount { font-weight: 650; }
 .quiet { background: transparent; }
 .section-heading { flex-wrap: wrap; }
 .activity { padding: 0; list-style: none; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .15rem .25rem; }
-.activity-button { border: 0; background: transparent; text-align: left; overflow-wrap: anywhere; padding-inline: .35rem; }
+.activity-button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  padding: .65rem var(--row-inset);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.activity-button:focus-visible { outline-offset: -2px; }
 .row strong, .row small { display: block; }
 .amount { text-align: right; }
 .deposit, a { color: var(--accent); }
-.empty { padding: .9rem; color: var(--dim); }
-#status { margin-block: .7rem 1.1rem; color: var(--accent); }
-dialog { width: min(31rem, calc(100% - 2rem)); max-height: 85vh; border: 1px solid var(--line); border-radius: .5rem; padding: 1.15rem; color: inherit; background: #1b1d20; }
+.empty { padding: .85rem var(--row-inset); color: var(--dim); }
+#status { color: var(--accent); }
+#status:empty { display: none; }
+dialog { width: min(34rem, calc(100% - 2 * var(--gutter))); max-height: calc(100% - 2 * var(--gutter)); border: 1px solid var(--line); border-radius: .5rem; padding: clamp(1rem, 4vw, 1.5rem); color: inherit; background: #1b1d20; }
 dialog::backdrop { background: #07080bbb; }
 form { display: grid; gap: .9rem; }
-form label { display: grid; gap: .3rem; font-size: .9rem; }
+form label { display: grid; min-width: 0; gap: .3rem; font-size: .9rem; }
 [hidden], #receipt-data:empty, #statement-data:empty, #form-error:empty { display: none !important; }
-input, select { min-width: 0; padding: .42rem .55rem; }
-#close, #detail-close { background: transparent; border: 0; font-size: 1.25rem; }
+input, select { min-width: 0; max-width: 100%; min-height: 2.5rem; padding: .42rem .55rem; }
+#close, #detail-close { flex: none; width: 2.75rem; min-height: 2.75rem; padding: 0; background: transparent; border: 0; font-size: 1.25rem; }
 #form-error { color: #ffaba6; font-size: .9rem; }
-#detail-summary { color: var(--dim); }
-#receipt-data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem 1rem; }
+#detail-summary { margin-top: .4rem; color: var(--dim); }
+#receipt-data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem 1rem; margin: 1rem 0 0; }
 #receipt-data dt { color: var(--dim); }
 #receipt-data dd { margin: 0; overflow-wrap: anywhere; }
-.detail-actions { margin-top: .8rem; }
+.detail-actions { margin-top: 1rem; }
+.detail-actions:not(:has(:not([hidden]))) { display: none; }
 @media (max-width: 32rem) {
-  .card, .row { gap: .5rem; }
-  .quiet, .balance, .amount { font-size: .85rem; }
+  :root { --row-inset: .5rem; }
+  .card { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .65rem; }
+  .card .balance { grid-column: 1; }
+  .card .quiet { grid-column: 2; grid-row: 1 / span 2; }
+  .activity-button { gap: .5rem; }
+  .quiet, .balance, .amount { font-size: .875rem; }
 }

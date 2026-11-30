@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ef">
+  <title>Pocket — Wallet</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="shell bar"><a href="/" class="brand"><span aria-hidden="true">₹</span> Pocket</a><span class="local">Local wallet</span></div></header>
+  <main class="shell">
+    <div class="heading"><h1>Wallet overview</h1><button type="button" data-action="create">＋ New account</button></div>
+    <section aria-label="Balances" class="hero">
+      <div><p class="eyebrow">TOTAL BALANCE</p><p id="total" class="total">—</p><p id="count" class="muted">Loading accounts…</p></div>
+      <div class="actions"><button type="button" data-action="deposit" disabled>＋ Deposit</button><button type="button" data-action="transfer" disabled>↗ Transfer</button></div>
+    </section>
+    <p id="status" role="status"></p>
+    <section aria-labelledby="accounts-title">
+      <h2 id="accounts-title">Accounts</h2>
+      <div id="accounts" class="accounts"></div>
+    </section>
+    <section aria-labelledby="activity-title">
+      <div class="heading section-heading">
+        <h2 id="activity-title">Recent activity</h2>
+        <label class="filter">Show <select id="filter" aria-label="Filter activity"><option value="all">All payments</option><option value="deposit">Deposits</option><option value="transfer">Transfers</option></select></label>
+      </div>
+      <ul id="activity" class="activity"></ul>
+    </section>
+  </main>
+  <dialog aria-labelledby="form-title">
+    <form>
+      <div class="heading"><h2 id="form-title"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+      <label id="name-field">Account name <input name="name" maxlength="40" placeholder="e.g. Everyday"></label>
+      <label id="source-field">From <select name="source"></select></label>
+      <label id="destination-field"><span id="destination-label">To</span> <select name="destination"></select></label>
+      <label id="amount-field">Amount (₹) <input name="amount" inputmode="decimal" placeholder="0.00"></label>
+      <p id="form-error" role="alert"></p>
+      <button id="submit" type="submit"></button>
+    </form>
+  </dialog>
+</body>
+</html>

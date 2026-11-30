@@ -64,6 +64,20 @@ class WalletTest(unittest.TestCase):
         self.assertEqual(self.balances(), (699, 301))
         self.assertEqual(len(self.wallet.overview()["activity"]), 2)
 
+    def test_statement_pages_and_receipts(self):
+        receipt = self.transfer(301)
+        first = self.wallet.statement(self.source, limit=1)
+        self.assertEqual(first["activity"][0]["change_paise"], -301)
+        self.assertEqual(first["account"]["balance_paise"], 699)
+        second = self.wallet.statement(self.source, before=first["next_before"], limit=1)
+        self.assertEqual(second["activity"][0]["change_paise"], 1000)
+        self.assertIsNone(second["next_before"])
+        received = self.wallet.statement(self.destination)
+        self.assertEqual([entry["change_paise"] for entry in received["activity"]], [301])
+        self.assertEqual(self.wallet.receipt(receipt["id"])["destination_name"], "Savings")
+        with self.assertRaisesRegex(WalletError, "Receipt not found"):
+            self.wallet.receipt(999)
+
 
 if __name__ == "__main__":
     unittest.main()

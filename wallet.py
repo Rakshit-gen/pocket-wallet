@@ -6,6 +6,12 @@ from contextlib import closing
 from uuid import uuid4
 
 MAX_PAISE = 999_999_999_999
+ACTIVITY_SELECT = """
+    SELECT activity.*, s.name AS source_name, d.name AS destination_name
+    FROM activity
+    LEFT JOIN accounts s ON s.id = source
+    JOIN accounts d ON d.id = destination
+"""
 
 
 class WalletError(Exception):
@@ -34,6 +40,8 @@ class Wallet:
                     created_at TEXT NOT NULL DEFAULT
                         (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
                 );
+                CREATE INDEX IF NOT EXISTS activity_source ON activity(source, id);
+                CREATE INDEX IF NOT EXISTS activity_destination ON activity(destination, id);
                 CREATE TABLE IF NOT EXISTS requests (
                     key TEXT PRIMARY KEY,
                     fingerprint TEXT NOT NULL,
@@ -65,14 +73,39 @@ class Wallet:
                 "accounts": [dict(row) for row in db.execute(
                     "SELECT * FROM accounts ORDER BY rowid"
                 )],
-                "activity": [dict(row) for row in db.execute("""
-                    SELECT activity.*, s.name AS source_name, d.name AS destination_name
-                    FROM activity
-                    LEFT JOIN accounts s ON s.id = source
-                    JOIN accounts d ON d.id = destination
-                    ORDER BY activity.id DESC LIMIT 50
-                """)],
+                "activity": [dict(row) for row in db.execute(
+                    ACTIVITY_SELECT + " ORDER BY activity.id DESC LIMIT 50"
+                )],
             }
+
+    def receipt(self, receipt_id):
+        with closing(self.connect()) as db:
+            row = db.execute(ACTIVITY_SELECT + " WHERE activity.id = ?", (receipt_id,)).fetchone()
+            if row is None:
+                raise WalletError("Receipt not found.", 404)
+            return dict(row)
+
+    def statement(self, account_id, before=None, limit=50):
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN")
+            account = self.account(db, account_id)
+            query = ACTIVITY_SELECT + " WHERE (source = ? OR destination = ?)"
+            params = [account_id, account_id]
+            if before is not None:
+                query += " AND activity.id < ?"
+                params.append(before)
+            query += " ORDER BY activity.id DESC"
+            if limit is not None:
+                query += " LIMIT ?"
+                params.append(limit + 1)
+            entries = [dict(row) for row in db.execute(query, params)]
+            for entry in entries:
+                entry["change_paise"] = (-1 if entry["source"] == account_id else 1) * entry["amount_paise"]
+            next_before = None
+            if limit is not None and len(entries) > limit:
+                entries.pop()
+                next_before = entries[-1]["id"]
+            return {"account": account, "activity": entries, "next_before": next_before}
 
     def write(self, action, payload, key=None):
         if key is not None and (not key.strip() or len(key) > 128):

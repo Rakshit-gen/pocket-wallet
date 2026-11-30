@@ -1,7 +1,10 @@
 'use strict';
 
 const get = (id) => document.getElementById(id);
-const dialog = document.querySelector('dialog');
+const dialog = get('payment');
+if (location.hostname.endsWith('.onrender.com') || location.hostname.endsWith('.trycloudflare.com')) {
+  document.querySelector('.local').textContent = 'Shared demo';
+}
 const form = dialog.querySelector('form');
 const fields = form.elements;
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
@@ -36,13 +39,15 @@ async function refresh() {
   get('count').textContent = accounts.length + (accounts.length === 1 ? ' account' : ' accounts');
   document.querySelector('[data-action=deposit]').disabled = accounts.length < 1;
   document.querySelector('[data-action=transfer]').disabled = accounts.length < 2;
-  get('accounts').replaceChildren(...accounts.map(({ name, balance_paise }) => {
+  get('accounts').replaceChildren(...accounts.map(({ id, name, balance_paise }) => {
     const card = element('article', '', 'card');
     const title = element('p', '', 'account-name');
-    const initial = element('span', Array.from(name)[0].toLocaleUpperCase(), 'mark');
-    initial.setAttribute('aria-hidden', 'true');
-    title.append(initial, element('span', name));
-    card.append(title, element('p', money.format(balance_paise / 100), 'balance'));
+    title.append(element('span', name));
+    const statement = element('button', 'Statement', 'quiet');
+    statement.type = 'button';
+    statement.setAttribute('aria-label', 'Statement for ' + name);
+    statement.addEventListener('click', () => openStatement(id));
+    card.append(title, element('p', money.format(balance_paise / 100), 'balance'), statement);
     return card;
   }));
   if (!accounts.length) {
@@ -56,16 +61,7 @@ function renderActivity() {
   const entries = overview.activity.filter((entry) =>
     filter === 'all' || (filter === 'transfer' ? entry.source : !entry.source));
   get('activity').replaceChildren(...entries.map((entry) => {
-    const row = element('li', '', 'row');
-    const mark = element('span', entry.source ? '↗' : '＋', 'mark');
-    mark.setAttribute('aria-hidden', 'true');
-    const detail = element('div', '');
-    const label = entry.source ? entry.source_name + ' → ' + entry.destination_name : 'Deposit to ' + entry.destination_name;
-    detail.append(element('strong', label), element('small', date.format(new Date(entry.created_at))));
-    const amount = money.format(entry.amount_paise / 100);
-    row.append(mark, detail, element('span', entry.source ? amount : '+' + amount,
-      entry.source ? 'amount' : 'amount deposit'));
-    return row;
+    return activityRow(entry, () => openReceipt(entry.id));
   }));
   if (!entries.length) get('activity').append(element('li', 'No matching payments yet.', 'empty'));
 }
@@ -159,6 +155,91 @@ dialog.addEventListener('cancel', (event) => { if (pending) event.preventDefault
 document.querySelectorAll('[data-action]').forEach((button) => {
   button.addEventListener('click', () => { if (!pending) openForm(button.dataset.action); });
 });
+
+const detail = get('detail');
+let detailRequest = 0;
+
+function activityRow(entry, inspect) {
+  const row = element('li', '', 'row');
+  const label = entry.source ? entry.source_name + ' → ' + entry.destination_name : 'Deposit to ' + entry.destination_name;
+  const button = element('button', '', 'activity-button');
+  button.type = 'button';
+  button.append(element('strong', label), element('small', date.format(new Date(entry.created_at))));
+  button.addEventListener('click', inspect);
+  const change = entry.change_paise ?? entry.amount_paise;
+  const sign = change < 0 ? '−' : (!entry.source || entry.change_paise !== undefined ? '+' : '');
+  row.append(button, element('span', sign + money.format(Math.abs(change) / 100),
+    sign === '+' ? 'amount deposit' : 'amount'));
+  return row;
+}
+
+function showDetail(title) {
+  get('detail-title').textContent = title;
+  get('detail-summary').textContent = 'Loading…';
+  get('receipt-data').replaceChildren();
+  get('statement-data').replaceChildren();
+  get('export').hidden = true;
+  get('more').hidden = true;
+  get('more').disabled = false;
+  if (!detail.open) detail.showModal();
+  return ++detailRequest;
+}
+
+async function openReceipt(id, returnToStatement) {
+  const token = showDetail('Receipt #' + id);
+  try {
+    const entry = await request('receipts/' + id);
+    if (token !== detailRequest) return;
+    get('detail-summary').textContent = money.format(entry.amount_paise / 100);
+    for (const [label, value] of [
+      ['Type', entry.source ? 'Transfer' : 'Deposit'],
+      ['From', entry.source_name || 'Deposit'],
+      ['To', entry.destination_name],
+      ['Date', date.format(new Date(entry.created_at))],
+    ]) {
+      get('receipt-data').append(element('dt', label), element('dd', value));
+    }
+    if (returnToStatement) {
+      get('more').textContent = 'Back to statement';
+      get('more').onclick = returnToStatement;
+      get('more').hidden = false;
+    }
+  } catch (error) {
+    if (token === detailRequest) get('detail-summary').textContent = error.message;
+  }
+}
+
+async function openStatement(id) {
+  const token = showDetail('Account statement');
+  const path = 'accounts/' + id + '/statement';
+  async function load(before) {
+    const more = get('more');
+    more.disabled = true;
+    try {
+      const { account, activity, next_before } = await request(path + (before ? '?before=' + before : ''));
+      if (token !== detailRequest) return;
+      get('detail-title').textContent = account.name + ' statement';
+      get('detail-summary').textContent = 'Current balance ' + money.format(account.balance_paise / 100);
+      get('statement-data').append(...activity.map((entry) =>
+        activityRow(entry, () => openReceipt(entry.id, () => openStatement(id)))));
+      if (!activity.length && !before) get('statement-data').append(element('li', 'No payments yet.', 'empty'));
+      get('export').href = '/api/' + path + '.csv';
+      get('export').hidden = false;
+      more.hidden = next_before === null;
+      more.textContent = 'Load older';
+      more.onclick = () => load(next_before);
+    } catch (error) {
+      if (token === detailRequest) get('detail-summary').textContent = error.message;
+    } finally {
+      if (token === detailRequest) more.disabled = false;
+    }
+  }
+  await load();
+}
+
+get('detail-close').addEventListener('click', () => detail.close());
+detail.addEventListener('close', () => { detailRequest += 1; });
+
 refresh().catch(() => {
   get('status').textContent = 'Could not load your wallet. Reload to try again.';
 });

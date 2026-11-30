@@ -2,6 +2,8 @@
 
 Create named accounts, deposit funds, and move money between accounts. The dashboard shows each balance and the latest 50 payments, with filters for deposits and transfers. Open an account statement to see signed amounts, page through older payments, and download a CSV. Open a payment to see its receipt.
 
+See the [short usage guide](GUIDE.md) for a walkthrough and the hosted demo.
+
 ## Run locally
 
 Run `python3 app.py` with Python 3.9+ and open <http://127.0.0.1:8000>. The wallet starts empty. Create two accounts, deposit into one, then try transferring between them.
